@@ -49,15 +49,18 @@ Connect directly with zero manual install (requires Node.js `>= 20`):
 }
 ```
 
-### 2. ChatGPT Remote MCP / OpenAI Responses API (`--http` Streamable HTTP)
+### 2. ChatGPT Remote MCP / OpenAI Responses API (`https://warpdex.site/mcp`)
 
-ChatGPT Web/Connectors require a public HTTPS MCP endpoint (`POST /mcp`). Run `warpdex-mcp` in HTTP mode behind HTTPS (e.g. `https://warpdex.site/mcp`):
+Connect ChatGPT Connectors, Cloud Agents, or OpenAI Responses API (`type: "mcp"`) directly to the hosted read-only Streamable HTTP endpoint (no local install required):
+
+- **Hosted Remote MCP URL:** **`https://warpdex.site/mcp`**
+- **Health Check:** **`https://warpdex.site/mcp/health`**
+
+Or self-host your own HTTP MCP instance:
 
 ```bash
 npx -y github:warpdexproject/warpdex-mcp -- --http --host 0.0.0.0 --port 3333
 ```
-
-Then connect your ChatGPT Connector or API `mcp` tool URL to **`https://your-domain/mcp`** (health endpoint: `GET /health`).
 
 ### Exposed MCP Tools
 
