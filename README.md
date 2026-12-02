@@ -27,9 +27,11 @@ All constructed swap transactions route through the verified **`WarpdexAggregato
 
 ---
 
-## MCP Setup (Stdio Server)
+## MCP Setup
 
-Run directly with `npx` (requires Node.js `>= 20`):
+### 1. Claude Desktop / Claude Code / Cursor / Windsurf (`stdio` via `npx`)
+
+Connect directly with zero manual install (requires Node.js `>= 20`):
 
 ```json
 {
@@ -46,6 +48,16 @@ Run directly with `npx` (requires Node.js `>= 20`):
   }
 }
 ```
+
+### 2. ChatGPT Remote MCP / OpenAI Responses API (`--http` Streamable HTTP)
+
+ChatGPT Web/Connectors require a public HTTPS MCP endpoint (`POST /mcp`). Run `warpdex-mcp` in HTTP mode behind HTTPS (e.g. `https://warpdex.site/mcp`):
+
+```bash
+npx -y github:warpdexproject/warpdex-mcp -- --http --host 0.0.0.0 --port 3333
+```
+
+Then connect your ChatGPT Connector or API `mcp` tool URL to **`https://your-domain/mcp`** (health endpoint: `GET /health`).
 
 ### Exposed MCP Tools
 

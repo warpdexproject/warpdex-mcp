@@ -210,13 +210,17 @@ export async function handleMcpMessage(msg, deps = {}) {
 
   try {
     if (method === 'initialize') {
+      const requestedVersion = params?.protocolVersion
+      const negotiated = ['2025-03-26', '2024-11-05'].includes(requestedVersion)
+        ? requestedVersion
+        : MCP_PROTOCOL_VERSION
       return {
         jsonrpc: '2.0',
         id,
         result: {
-          protocolVersion: MCP_PROTOCOL_VERSION,
-          capabilities: { tools: {} },
-          serverInfo: { name: 'warpdex-mcp', version: '1.0.0' },
+          protocolVersion: negotiated,
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: { name: 'warpdex-mcp', version: '1.0.1' },
         },
       }
     }
@@ -227,6 +231,14 @@ export async function handleMcpMessage(msg, deps = {}) {
 
     if (method === 'tools/list') {
       return { jsonrpc: '2.0', id, result: { tools: MCP_TOOLS } }
+    }
+
+    if (method === 'resources/list') {
+      return { jsonrpc: '2.0', id, result: { resources: [] } }
+    }
+
+    if (method === 'prompts/list') {
+      return { jsonrpc: '2.0', id, result: { prompts: [] } }
     }
 
     if (method === 'tools/call') {

@@ -1,6 +1,6 @@
 {
-  "name": "@warpdex/mcp",
-  "version": "1.0.0",
+  "name": "warpdex-mcp",
+  "version": "1.0.1",
   "type": "module",
   "description": "WarpDEX CLI & Model Context Protocol (MCP) server for non-custodial quotes, token intel, and verified #4663 WarpdexAggregator routing on Robinhood Mainnet.",
   "homepage": "https://warpdex.site",
@@ -17,13 +17,14 @@
     "url": "https://github.com/warpdexproject/warpdex-mcp.git"
   },
   "bin": {
-    "warpdex": "./bin/warpdex.js",
-    "warpdex-mcp": "./bin/warpdex-mcp.js"
+    "warpdex-mcp": "./bin/warpdex-mcp.js",
+    "warpdex": "./bin/warpdex.js"
   },
   "exports": {
     ".": "./src/core.js",
     "./client": "./src/client.js",
-    "./mcp": "./src/mcp.js"
+    "./mcp": "./src/mcp.js",
+    "./http": "./src/http.js"
   },
   "files": [
     "bin/",
@@ -37,7 +38,8 @@
   },
   "scripts": {
     "test": "node --test tests/mcp-cli.test.js",
-    "start:mcp": "node ./bin/warpdex-mcp.js"
+    "start:mcp": "node ./bin/warpdex-mcp.js",
+    "start:http": "node ./bin/warpdex-mcp.js --http"
   },
   "dependencies": {
     "viem": "^2.48.0"

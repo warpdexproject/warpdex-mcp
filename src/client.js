@@ -56,7 +56,10 @@ async function requestJson(url, options = {}, fetchImpl = fetch) {
     parsed = { raw: text }
   }
   if (!res.ok) {
-    const msg = parsed?.message || parsed?.error || `HTTP ${res.status}`
+    const msg =
+      (typeof parsed?.error === 'object' ? parsed.error?.message || parsed.error?.code : parsed?.error) ||
+      parsed?.message ||
+      `HTTP ${res.status}`
     throw new Error(`WarpDEX API error (${res.status}): ${msg}`)
   }
   return parsed

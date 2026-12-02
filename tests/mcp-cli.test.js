@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
+import { PassThrough } from 'node:stream'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
@@ -14,6 +15,7 @@ import {
 } from '../src/core.js'
 import { buildSwapTx, quoteSwap } from '../src/client.js'
 import { runCli } from '../src/cli.js'
+import { createMcpHttpServer, handleMcpHttpRequest } from '../src/http.js'
 import { MCP_TOOLS, handleMcpMessage } from '../src/mcp.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -213,4 +215,50 @@ test('CLI commands format contracts, encode calldata, and execute bin scripts cl
     encoding: 'utf8',
   })
   assert.deepEqual(JSON.parse(mcpStdout.trim()), { jsonrpc: '2.0', id: 99, result: {} })
+})
+
+test('MCP supports 2025-03-26 negotiation, resources/prompts lists, and Streamable HTTP /mcp', async t => {
+  const initV2 = await handleMcpMessage({
+    jsonrpc: '2.0',
+    id: 10,
+    method: 'initialize',
+    params: { protocolVersion: '2025-03-26' },
+  })
+  assert.equal(initV2.result.protocolVersion, '2025-03-26')
+
+  const resList = await handleMcpMessage({ jsonrpc: '2.0', id: 11, method: 'resources/list' })
+  assert.deepEqual(resList.result, { resources: [] })
+
+  const promptList = await handleMcpMessage({ jsonrpc: '2.0', id: 12, method: 'prompts/list' })
+  assert.deepEqual(promptList.result, { prompts: [] })
+
+  const invokeHttp = (method, url, body = null) =>
+    new Promise(resolve => {
+      const req = new PassThrough()
+      req.method = method
+      req.url = url
+      let statusCode = 200
+      let rawBody = ''
+      const res = {
+        writeHead(code) {
+          statusCode = code
+        },
+        end(chunk = '') {
+          rawBody += chunk
+          resolve({ statusCode, json: rawBody ? JSON.parse(rawBody) : null })
+        },
+      }
+      handleMcpHttpRequest(req, res)
+      if (body !== null) req.write(JSON.stringify(body))
+      req.end()
+    })
+
+  assert.equal(typeof createMcpHttpServer, 'function')
+  const health = await invokeHttp('GET', '/health')
+  assert.equal(health.statusCode, 200)
+  assert.equal(health.json.ok, true)
+
+  const rpcRes = await invokeHttp('POST', '/mcp', { jsonrpc: '2.0', id: 20, method: 'tools/list' })
+  assert.equal(rpcRes.statusCode, 200)
+  assert.equal(rpcRes.json.result.tools.length, MCP_TOOLS.length)
 })
