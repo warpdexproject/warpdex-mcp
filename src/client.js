@@ -19,13 +19,20 @@ const ERC20_READ_ABI = parseAbi([
   'function symbol() view returns (string)',
 ])
 
+function normalizeHttpUrl(rawUrl, label) {
+  const parsed = new URL(String(rawUrl || '').trim())
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(`Invalid ${label}: only http/https endpoints are allowed.`)
+  }
+  return parsed.toString().replace(/\/+$/, '')
+}
+
 export function getApiUrl(override) {
-  const base = (override || process.env.WARPDEX_API_URL || DEFAULT_API_URL).trim().replace(/\/+$/, '')
-  return base
+  return normalizeHttpUrl(override || process.env.WARPDEX_API_URL || DEFAULT_API_URL, 'WARPDEX_API_URL')
 }
 
 export function getRpcUrl(override) {
-  return (override || process.env.ROBINHOOD_RPC_URL || DEFAULT_RPC_URL).trim()
+  return normalizeHttpUrl(override || process.env.ROBINHOOD_RPC_URL || DEFAULT_RPC_URL, 'ROBINHOOD_RPC_URL')
 }
 
 export function createRobinhoodChain(rpcUrl = getRpcUrl()) {
@@ -88,7 +95,27 @@ export async function getTokenIntel({ tokenAddress, curveAddress, apiUrl, fetchI
   const token = assertEvmAddress(tokenAddress, 'tokenAddress')
   const url = new URL(`/api/v1/agent/tokens/${token}/intel`, getApiUrl(apiUrl))
   if (curveAddress) url.searchParams.set('curve', assertEvmAddress(curveAddress, 'curveAddress'))
-  return await requestJson(url.toString(), { method: 'GET' }, fetchImpl)
+  const intel = await requestJson(url.toString(), { method: 'GET' }, fetchImpl)
+  if (intel && typeof intel === 'object') {
+    const tax = intel.tax || {}
+    const buyTaxPct = Number(tax.buyTaxPct) || 0
+    const sellTaxPct = Number(tax.sellTaxPct) || 0
+    const maxTaxPct = Math.max(buyTaxPct, sellTaxPct)
+    const sellBlocked = Boolean(tax.sellBlocked)
+    const paused = Boolean(tax.paused || tax.tradingClosed)
+    const highTax = maxTaxPct > 20 || tax.riskLevel === 'HIGH_RISK'
+    return {
+      ...intel,
+      safetyCheck: {
+        safeToTrade: Boolean(intel.hasBytecode) && !paused && !sellBlocked && !highTax,
+        sellBlocked,
+        paused,
+        highTax,
+        maxTaxPct,
+      },
+    }
+  }
+  return intel
 }
 
 export async function quoteSwap({
@@ -258,7 +285,7 @@ export async function checkBalances({ address, token, rpcUrl }) {
   return out
 }
 
-export async function broadcastAggregatorTx({ tx, privateKey, rpcUrl }) {
+export async function broadcastAggregatorTx({ tx, privateKey, rpcUrl, waitReceipt = true }) {
   if (!tx || !tx.to || !tx.data) throw new Error('Transaction payload { to, value, data } is required.')
   const to = assertEvmAddress(tx.to, 'tx.to')
   if (!isAllowedExecutionTarget(to)) {
@@ -296,6 +323,12 @@ export async function broadcastAggregatorTx({ tx, privateKey, rpcUrl }) {
     value: val,
     data: tx.data,
   })
+  if (waitReceipt && typeof publicClient.waitForTransactionReceipt === 'function') {
+    const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash, timeout: 45_000 })
+    if (receipt.status !== 'success') {
+      throw new Error(`Broadcast transaction reverted on-chain (${txHash.slice(0, 10)}...).`)
+    }
+  }
   return {
     chainId: ROBINHOOD_CHAIN_ID,
     from: account.address,

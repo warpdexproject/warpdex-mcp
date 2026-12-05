@@ -13,7 +13,7 @@ import {
   isAllowedExecutionTarget,
   resolveAssetAddress,
 } from '../src/core.js'
-import { buildSwapTx, quoteSwap } from '../src/client.js'
+import { buildSwapTx, getTokenIntel, quoteSwap } from '../src/client.js'
 import { runCli } from '../src/cli.js'
 import { createMcpHttpServer, handleMcpHttpRequest } from '../src/http.js'
 import { MCP_TOOLS, handleMcpMessage } from '../src/mcp.js'
@@ -232,11 +232,12 @@ test('MCP supports 2025-03-26 negotiation, resources/prompts lists, and Streamab
   const promptList = await handleMcpMessage({ jsonrpc: '2.0', id: 12, method: 'prompts/list' })
   assert.deepEqual(promptList.result, { prompts: [] })
 
-  const invokeHttp = (method, url, body = null) =>
+  const invokeHttp = (method, url, body = null, headers = {}) =>
     new Promise(resolve => {
       const req = new PassThrough()
       req.method = method
       req.url = url
+      req.headers = headers
       let statusCode = 200
       let rawBody = ''
       const res = {
@@ -261,4 +262,53 @@ test('MCP supports 2025-03-26 negotiation, resources/prompts lists, and Streamab
   const rpcRes = await invokeHttp('POST', '/mcp', { jsonrpc: '2.0', id: 20, method: 'tools/list' })
   assert.equal(rpcRes.statusCode, 200)
   assert.equal(rpcRes.json.result.tools.length, MCP_TOOLS.length)
+
+  // Security: third-party browser Origin must be rejected (CSRF protection)
+  const evilOrigin = await invokeHttp('POST', '/mcp', { jsonrpc: '2.0', id: 21, method: 'tools/list' }, { origin: 'https://evil.example' })
+  assert.equal(evilOrigin.statusCode, 403)
+
+  // Security: loopback Origin is permitted cleanly
+  const localOrigin = await invokeHttp('POST', '/mcp', { jsonrpc: '2.0', id: 22, method: 'ping' }, { origin: 'http://localhost:5173' })
+  assert.equal(localOrigin.statusCode, 200)
+
+  // Security: oversized JSON-RPC batch is rejected
+  const hugeBatch = Array.from({ length: 25 }, (_, i) => ({ jsonrpc: '2.0', id: i + 1, method: 'ping' }))
+  const batchRes = await invokeHttp('POST', '/mcp', hugeBatch)
+  assert.equal(batchRes.statusCode, 400)
+
+  // Security: HTTP broadcast requires explicit HTTP opt-in even if WARPDEX_ALLOW_BROADCAST=true
+  const prevBroadcast = process.env.WARPDEX_ALLOW_BROADCAST
+  process.env.WARPDEX_ALLOW_BROADCAST = 'true'
+  try {
+    const httpBroadcast = await invokeHttp('POST', '/mcp', {
+      jsonrpc: '2.0',
+      id: 23,
+      method: 'tools/call',
+      params: { name: 'warpdex_broadcast_tx', arguments: { to: WARPDEX_AGGREGATOR_ADDRESS, value: '0', data: '0xaa276787' } },
+    })
+    assert.equal(httpBroadcast.json.result.isError, true)
+    assert.match(httpBroadcast.json.result.content[0].text, /HTTP live broadcast disabled/i)
+  } finally {
+    if (prevBroadcast === undefined) delete process.env.WARPDEX_ALLOW_BROADCAST
+    else process.env.WARPDEX_ALLOW_BROADCAST = prevBroadcast
+  }
+
+  // getTokenIntel attaches safetyCheck blocking sellBlocked / 89% traps
+  const mockTrapFetch = async () =>
+    new Response(
+      JSON.stringify({
+        hasBytecode: true,
+        tax: { buyTaxPct: 0, sellTaxPct: 89, paused: false, tradingClosed: false, sellBlocked: true, riskLevel: 'HIGH_RISK' },
+        score: { score: 25, grade: 'F' },
+      }),
+      { status: 200 },
+    )
+  const trapIntel = await getTokenIntel({
+    tokenAddress: '0x98fad7eda7832e1f43416545e7e6dd0100284498',
+    apiUrl: 'https://warpdex.site',
+    fetchImpl: mockTrapFetch,
+  })
+  assert.equal(trapIntel.safetyCheck.safeToTrade, false)
+  assert.equal(trapIntel.safetyCheck.sellBlocked, true)
+  assert.equal(trapIntel.safetyCheck.highTax, true)
 })

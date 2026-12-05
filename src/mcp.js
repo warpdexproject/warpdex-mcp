@@ -28,7 +28,8 @@ export const MCP_TOOLS = [
   },
   {
     name: 'warpdex_token_intel',
-    description: 'Fetch on-chain security, honeypot/tax probe, liquidity, and scoring intelligence for a #4663 token.',
+    description:
+      'Fetch on-chain security, honeypot/sellBlocked/execution-tax (>20% trap) probe, liquidity, and scoring intelligence for a #4663 token.',
     inputSchema: {
       type: 'object',
       required: ['tokenAddress'],
@@ -185,6 +186,9 @@ export async function executeTool(name, args = {}, deps = {}) {
     case 'warpdex_broadcast_tx': {
       if (process.env.WARPDEX_ALLOW_BROADCAST !== 'true') {
         throw new Error('Live broadcast disabled. Set WARPDEX_ALLOW_BROADCAST=true and WARPDEX_PRIVATE_KEY in local env to enable.')
+      }
+      if (deps.httpTransport && process.env.WARPDEX_MCP_ALLOW_HTTP_BROADCAST !== 'true') {
+        throw new Error('HTTP live broadcast disabled by default. Set WARPDEX_MCP_ALLOW_HTTP_BROADCAST=true and WARPDEX_MCP_TOKEN to allow over HTTP.')
       }
       return await (deps.broadcastAggregatorTx || client.broadcastAggregatorTx)({
         tx: { to: args.to, value: args.value ?? '0', data: args.data },

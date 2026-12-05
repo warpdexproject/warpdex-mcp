@@ -108,7 +108,9 @@ WARPDEX_PRIVATE_KEY=0x... warpdex swap --in ETH --out USDG --amount 0.001 --acco
 ## Security
 
 - Private keys are **never** accepted as MCP tool arguments or CLI flags—only read from local `process.env.WARPDEX_PRIVATE_KEY` when execution is explicitly requested.
-- Target transaction addresses are validated against `ALLOWED_EXECUTION_TARGETS` before building or signing.
+- Target transaction addresses are validated against `ALLOWED_EXECUTION_TARGETS` before building or signing, and `WARPDEX_API_URL` / `ROBINHOOD_RPC_URL` enforce `http:`/`https:` schemes.
+- `warpdex_token_intel` returns a normalized `safetyCheck` summary (`safeToTrade`, `sellBlocked`, `paused`, `highTax` when `>20%` or `HIGH_RISK`).
+- Streamable HTTP transport (`--http`) blocks unauthorized browser origins (`WARPDEX_MCP_ALLOW_ORIGINS`), supports timing-safe Bearer authentication (`WARPDEX_MCP_TOKEN`), enforces `MAX_BATCH_REQUESTS = 20`, and disables live tx broadcast over HTTP unless `WARPDEX_MCP_ALLOW_HTTP_BROADCAST=true` is explicitly enabled.
 - See [SECURITY.md](./SECURITY.md) for disclosure policy.
 
 ---
