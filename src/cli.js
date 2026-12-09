@@ -3,6 +3,7 @@ import {
   buildSwapTx,
   checkBalances,
   getContractsOverview,
+  getSmartWallets,
   getTokenIntel,
   quoteSwap,
   searchTokens,
@@ -42,6 +43,7 @@ Usage:
   warpdex balance <address> [token]
   warpdex search <query> [--limit 20]
   warpdex intel <tokenAddress> [--curve 0x...]
+  warpdex smart-wallets [0x...] [--focus all|copy|dev]
   warpdex quote --in ETH --out USDG --amount 0.01 [--slippage 50]
   warpdex build --in ETH --out USDG --amount 0.01 --account 0x... [--slippage 50]
   warpdex encode --venue v3 --side buy --eth 1000000000000000 --token-out 0x... --recipient 0x...
@@ -90,6 +92,13 @@ export async function runCli(argv, deps = {}) {
     case 'intel': {
       const tokenAddress = positionals[0] || flags.token
       const res = await getTokenIntel({ tokenAddress, curveAddress: flags.curve, apiUrl, fetchImpl })
+      return { exitCode: 0, output: format(res) }
+    }
+
+    case 'smart-wallets': {
+      const address = positionals[0] || flags.address
+      const focus = typeof flags.focus === 'string' ? flags.focus : 'all'
+      const res = await getSmartWallets({ focus, address, apiUrl, fetchImpl })
       return { exitCode: 0, output: format(res) }
     }
 

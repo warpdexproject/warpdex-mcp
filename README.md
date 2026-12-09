@@ -20,7 +20,7 @@ Official portal: [https://warpdex.site](https://warpdex.site) · SDK: [warpdex-a
 
 `@warpdex/mcp` exposes **Robinhood Mainnet (`Chain ID 4663`)** swap quotes, token safety intelligence, balance checks, and deterministic `WarpdexAggregator` calldata builders as:
 
-1. **An MCP (`2024-11-05` stdio JSON-RPC) server** (`warpdex-mcp`) for AI assistants, IDE agents, and autonomous trading pipelines.
+1. **An MCP (`2024-11-05` stdio JSON-RPC) server** (`warpdex-mcp`) for IDE agents, MCP clients, and automated execution pipelines.
 2. **A lightweight CLI tool** (`warpdex`) for terminal scripting, quote inspection, unsigned tx building, and opt-in local RAM signing.
 
 All constructed swap transactions route through the verified **`WarpdexAggregator`** (`0xfD17b82C7896329De26617eC1593c05721d14513`) with atomic **`0.20%` (`20 bps`)** protocol fee accounting.
@@ -69,6 +69,7 @@ npx -y github:warpdexproject/warpdex-mcp -- --http --host 0.0.0.0 --port 3333
 | `warpdex_contracts` | Verified `#4663` contract registry & fee spec | Local |
 | `warpdex_search_tokens` | Search tokens & tokenized stocks | `GET /api/v1/markets/tokens` |
 | `warpdex_token_intel` | Security score, tax probe & liquidity check | `GET /api/v1/agent/tokens/:address/intel` |
+| `warpdex_smart_wallets` | Analyze Pons devs & `#4663` copy-traders (EOA vs Contract) | `GET /api/v1/agent/smart-wallets` |
 | `warpdex_quote_swap` | Live multi-DEX aggregator quote (`ETH`, `WETH`, `USDG`, `0x...`) | `POST /api/v1/swaps/quote` |
 | `warpdex_build_swap_tx` | Build unsigned `{ to, data, value }` transaction | `POST /api/v1/swaps/build` |
 | `warpdex_quote_agent_route` | Build Pons / V3 / MetaRouter snipe route | `POST /api/v1/agent/quote-route` |
@@ -111,6 +112,7 @@ WARPDEX_PRIVATE_KEY=0x... warpdex swap --in ETH --out USDG --amount 0.001 --acco
 - Target transaction addresses are validated against `ALLOWED_EXECUTION_TARGETS` before building or signing, and `WARPDEX_API_URL` / `ROBINHOOD_RPC_URL` enforce `http:`/`https:` schemes.
 - `warpdex_token_intel` returns a normalized `safetyCheck` summary (`safeToTrade`, `sellBlocked`, `paused`, `highTax` when `>15%` single, `>20%` combined, or `HIGH_RISK`).
 - Streamable HTTP transport (`--http`) blocks unauthorized browser origins (`WARPDEX_MCP_ALLOW_ORIGINS`), supports timing-safe Bearer authentication (`WARPDEX_MCP_TOKEN`), enforces `MAX_BATCH_REQUESTS = 20`, and disables live tx broadcast over HTTP unless `WARPDEX_MCP_ALLOW_HTTP_BROADCAST=true` is explicitly enabled.
+- Automated quotes, scoring, and execution tools are strictly non-custodial software assistance with **no guarantee of profit or return of funds**; all trading risk and operational key management belong solely to the operator ([Terms & Privacy](https://warpdex.site/terms)).
 - See [SECURITY.md](./SECURITY.md) for disclosure policy.
 
 ---

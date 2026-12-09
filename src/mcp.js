@@ -41,6 +41,19 @@ export const MCP_TOOLS = [
     },
   },
   {
+    name: 'warpdex_smart_wallets',
+    description:
+      'Analyze profitable Robinhood Mainnet (#4663) & Pons creator/copy-trader wallets (with EOA vs Contract check, win rate, realized PnL, and launch history).',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        focus: { type: 'string', enum: ['all', 'copy', 'dev'], default: 'all' },
+        address: { type: 'string', description: 'Optional specific wallet address (0x...) to inspect on demand.' },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'warpdex_quote_swap',
     description:
       'Fetch live multi-DEX aggregator quote on Robinhood Mainnet (#4663) with atomic 0.20% WarpdexAggregator fee accounting.',
@@ -168,6 +181,8 @@ export async function executeTool(name, args = {}, deps = {}) {
       return await client.searchTokens({ ...args, apiUrl, fetchImpl })
     case 'warpdex_token_intel':
       return await client.getTokenIntel({ ...args, apiUrl, fetchImpl })
+    case 'warpdex_smart_wallets':
+      return await client.getSmartWallets({ ...args, apiUrl, fetchImpl })
     case 'warpdex_quote_swap':
       return await client.quoteSwap({ ...args, apiUrl, fetchImpl })
     case 'warpdex_build_swap_tx':

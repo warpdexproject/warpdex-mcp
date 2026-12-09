@@ -13,7 +13,7 @@ import {
   isAllowedExecutionTarget,
   resolveAssetAddress,
 } from '../src/core.js'
-import { buildSwapTx, getTokenIntel, quoteSwap } from '../src/client.js'
+import { buildSwapTx, getSmartWallets, getTokenIntel, quoteSwap } from '../src/client.js'
 import { runCli } from '../src/cli.js'
 import { createMcpHttpServer, handleMcpHttpRequest } from '../src/http.js'
 import { MCP_TOOLS, handleMcpMessage } from '../src/mcp.js'
@@ -328,4 +328,35 @@ test('MCP supports 2025-03-26 negotiation, resources/prompts lists, and Streamab
   })
   assert.equal(combinedTaxIntel.safetyCheck.safeToTrade, false)
   assert.equal(combinedTaxIntel.safetyCheck.highTax, true)
+
+  // getSmartWallets + MCP warpdex_smart_wallets validates address & focus query params
+  const seenUrls = []
+  const smartFetch = async url => {
+    seenUrls.push(url)
+    return new Response(
+      JSON.stringify({ blockNumber: 123, traders: [{ address: sampleWallet, walletKind: 'EOA' }], devs: [] }),
+      { status: 200 },
+    )
+  }
+  const smartRes = await getSmartWallets({
+    focus: 'copy',
+    address: sampleWallet,
+    apiUrl: 'https://warpdex.site',
+    fetchImpl: smartFetch,
+  })
+  assert.equal(smartRes.traders[0].walletKind, 'EOA')
+  assert.match(seenUrls[0], /\/api\/v1\/agent\/smart-wallets\?focus=copy&search=0xa7b5/i)
+  await assert.rejects(() => getSmartWallets({ address: 'invalid-addr', fetchImpl: smartFetch }), /Invalid address/i)
+
+  const mcpSmart = await handleMcpMessage(
+    {
+      jsonrpc: '2.0',
+      id: 24,
+      method: 'tools/call',
+      params: { name: 'warpdex_smart_wallets', arguments: { focus: 'dev' } },
+    },
+    { apiUrl: 'https://warpdex.site', fetchImpl: smartFetch },
+  )
+  assert.equal(mcpSmart.result.isError, undefined)
+  assert.match(seenUrls[1], /focus=dev/)
 })

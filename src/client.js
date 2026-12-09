@@ -118,6 +118,16 @@ export async function getTokenIntel({ tokenAddress, curveAddress, apiUrl, fetchI
   return intel
 }
 
+export async function getSmartWallets({ focus = 'all', address, apiUrl, fetchImpl = fetch } = {}) {
+  const cleanFocus = focus === 'copy' || focus === 'dev' ? focus : 'all'
+  const url = new URL('/api/v1/agent/smart-wallets', getApiUrl(apiUrl))
+  url.searchParams.set('focus', cleanFocus)
+  if (address) {
+    url.searchParams.set('search', assertEvmAddress(address, 'address'))
+  }
+  return await requestJson(url.toString(), { method: 'GET' }, fetchImpl)
+}
+
 export async function quoteSwap({
   tokenIn,
   tokenOut,
