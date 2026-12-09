@@ -311,4 +311,21 @@ test('MCP supports 2025-03-26 negotiation, resources/prompts lists, and Streamab
   assert.equal(trapIntel.safetyCheck.safeToTrade, false)
   assert.equal(trapIntel.safetyCheck.sellBlocked, true)
   assert.equal(trapIntel.safetyCheck.highTax, true)
+
+  const midTrapFetch = async () =>
+    new Response(
+      JSON.stringify({
+        hasBytecode: true,
+        tax: { buyTaxPct: 11, sellTaxPct: 11, paused: false, tradingClosed: false, sellBlocked: false, riskLevel: 'WARN' },
+        score: { score: 24, grade: 'F' },
+      }),
+      { status: 200 },
+    )
+  const combinedTaxIntel = await getTokenIntel({
+    tokenAddress: '0x98fad7eda7832e1f43416545e7e6dd0100284498',
+    apiUrl: 'https://warpdex.site',
+    fetchImpl: midTrapFetch,
+  })
+  assert.equal(combinedTaxIntel.safetyCheck.safeToTrade, false)
+  assert.equal(combinedTaxIntel.safetyCheck.highTax, true)
 })

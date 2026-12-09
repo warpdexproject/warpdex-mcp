@@ -29,7 +29,7 @@ export const MCP_TOOLS = [
   {
     name: 'warpdex_token_intel',
     description:
-      'Fetch on-chain security, honeypot/sellBlocked/execution-tax (>20% trap) probe, liquidity, and scoring intelligence for a #4663 token.',
+      'Fetch on-chain security, honeypot/sellBlocked/execution-tax (>15% single / >20% combined trap) probe, liquidity, and scoring intelligence for a #4663 token.',
     inputSchema: {
       type: 'object',
       required: ['tokenAddress'],

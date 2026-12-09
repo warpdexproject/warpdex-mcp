@@ -103,7 +103,7 @@ export async function getTokenIntel({ tokenAddress, curveAddress, apiUrl, fetchI
     const maxTaxPct = Math.max(buyTaxPct, sellTaxPct)
     const sellBlocked = Boolean(tax.sellBlocked)
     const paused = Boolean(tax.paused || tax.tradingClosed)
-    const highTax = maxTaxPct > 20 || tax.riskLevel === 'HIGH_RISK'
+    const highTax = maxTaxPct > 15 || buyTaxPct + sellTaxPct > 20 || tax.riskLevel === 'HIGH_RISK'
     return {
       ...intel,
       safetyCheck: {
